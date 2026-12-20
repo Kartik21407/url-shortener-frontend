@@ -356,10 +356,35 @@ if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
 
     function renderQrCode(canvasId, url) {
         const canvas = document.getElementById(canvasId);
-        if (!canvas || typeof QRCode === 'undefined') return;
-        QRCode.toCanvas(canvas, url, { width: 140, margin: 1 }, (err) => {
-            if (err) console.error('QR generation failed', err);
-        });
+        if (!canvas || typeof qrcode === 'undefined') return;
+        const qr = qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+
+        const count = qr.getModuleCount();
+        const size = 200;
+        const quietZone = 16;
+        const cellSize = (size - quietZone * 2) / count;
+
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#000000';
+
+        for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+                if (qr.isDark(r, c)) {
+                    ctx.fillRect(
+                        Math.round(quietZone + c * cellSize),
+                        Math.round(quietZone + r * cellSize),
+                        Math.ceil(cellSize),
+                        Math.ceil(cellSize)
+                    );
+                }
+            }
+        }
     }
 
     function downloadQrCanvas(canvasId, alias) {
