@@ -776,6 +776,39 @@ body.dashboard-page {
 
 .confirm-text { font-size: 14px; color: #cbd5e1; line-height: 1.6; }
 
+.qr-preview-box {
+    margin-top: 16px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.qr-preview-box canvas {
+    background: #ffffff;
+    padding: 6px;
+    border-radius: 8px;
+    width: 110px;
+    height: 110px;
+    flex-shrink: 0;
+}
+
+.qr-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.qr-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0;
+}
+
 .modal-footer {
     display: flex;
     justify-content: flex-end;

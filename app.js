@@ -202,6 +202,25 @@ if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
     let searchQuery = '';
     let pendingDeleteAlias = null;
     let activeModalShortUrl = '';
+    let activeModalAlias = '';
+    let lastCreatedAlias = '';
+
+    function renderQrCode(canvasId, url) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof QRCode === 'undefined') return;
+        QRCode.toCanvas(canvas, url, { width: 140, margin: 1 }, (err) => {
+            if (err) console.error('QR generation failed', err);
+        });
+    }
+
+    function downloadQrCanvas(canvasId, alias) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const link = document.createElement('a');
+        link.download = `qr-${alias || 'link'}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    }
 
     const analyticsModal = document.getElementById('analytics-modal');
     const deleteModal = document.getElementById('delete-modal');
@@ -332,6 +351,8 @@ if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
                 document.getElementById('result-box').classList.remove('hidden');
                 document.getElementById('shortened-url-output').value = fullShortUrl;
                 document.getElementById('open-result-link').href = fullShortUrl;
+                lastCreatedAlias = alias;
+                renderQrCode('result-qr-canvas', fullShortUrl);
 
                 document.getElementById('long-url').value = '';
                 document.getElementById('custom-alias').value = '';
@@ -403,6 +424,8 @@ if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
     async function openAnalyticsModal(alias) {
         const link = allLinks.find((l) => l.shortAlias === alias);
         activeModalShortUrl = `${BASE_REDIRECT_URL}/${alias}`;
+        activeModalAlias = alias;
+        renderQrCode('modal-qr-canvas', activeModalShortUrl);
 
         document.getElementById('modal-click-count').textContent = '...';
         const shortAnchor = document.getElementById('modal-short-url');
@@ -445,6 +468,12 @@ if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
         if (!activeModalShortUrl) return;
         await copyToClipboard(activeModalShortUrl);
         showToast('Short URL copied!', 'success');
+    });
+    document.getElementById('modal-download-qr')?.addEventListener('click', () => {
+        downloadQrCanvas('modal-qr-canvas', activeModalAlias);
+    });
+    document.getElementById('download-result-qr')?.addEventListener('click', () => {
+        downloadQrCanvas('result-qr-canvas', lastCreatedAlias);
     });
 
     document.getElementById('close-delete-modal').addEventListener('click', () => deleteModal.classList.add('hidden'));

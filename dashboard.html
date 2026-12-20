@@ -85,6 +85,14 @@
                         <button type="button" id="copy-btn" class="btn-copy">Copy</button>
                         <a id="open-result-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary">Open</a>
                     </div>
+                    <div class="qr-preview-box">
+                        <canvas id="result-qr-canvas"></canvas>
+                        <div class="qr-meta">
+                            <span class="detail-label">QR Code</span>
+                            <p class="qr-hint">Scan with any phone camera or download as PNG.</p>
+                            <button type="button" id="download-result-qr" class="btn-secondary">Download QR</button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -155,6 +163,14 @@
                             <p id="modal-expires-at" class="detail-text"></p>
                         </div>
                     </div>
+                    <div class="qr-preview-box">
+                        <canvas id="modal-qr-canvas"></canvas>
+                        <div class="qr-meta">
+                            <span class="detail-label">QR Code</span>
+                            <p class="qr-hint">Share this link offline by downloading its QR code.</p>
+                            <button type="button" id="modal-download-qr" class="btn-secondary">Download QR</button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -194,6 +210,7 @@
             window.location.href = 'index.html';
         });
     </script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
