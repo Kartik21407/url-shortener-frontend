@@ -169,11 +169,8 @@ if (document.getElementById('login-card')) {
 // ==========================================
 // 2. DASHBOARD PAGE LOGIC (dashboard.html)
 // ==========================================
-if (document.getElementById('shorten-form')) {
+if (document.getElementById('shorten-form') && localStorage.getItem('token')) {
     const token = localStorage.getItem('token');
-    if (!token) {
-        return;
-    }
 
     let allLinks = [];
     let currentFilter = 'all';
