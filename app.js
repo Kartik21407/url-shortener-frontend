@@ -69,14 +69,18 @@ if (document.getElementById('login-card')) {
     const authView = document.getElementById('auth-view');
     const loginCard = document.getElementById('login-card');
     const registerCard = document.getElementById('register-card');
+    const forgotCard = document.getElementById('forgot-card');
     const loginError = document.getElementById('login-error');
     const registerError = document.getElementById('register-error');
+    const forgotError = document.getElementById('forgot-error');
 
     function openAuthView(mode) {
         if (landingView) landingView.classList.add('hidden');
         if (authView) authView.classList.remove('hidden');
         loginError.classList.add('hidden');
         registerError.classList.add('hidden');
+        if (forgotError) forgotError.classList.add('hidden');
+        if (forgotCard) forgotCard.classList.add('hidden');
         if (mode === 'register') {
             loginCard.classList.add('hidden');
             registerCard.classList.remove('hidden');
@@ -116,8 +120,153 @@ if (document.getElementById('login-card')) {
         e.preventDefault();
         registerError.classList.add('hidden');
         registerCard.classList.add('hidden');
+        if (forgotCard) forgotCard.classList.add('hidden');
         loginCard.classList.remove('hidden');
     });
+
+    document.getElementById('show-forgot')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        loginError.classList.add('hidden');
+        if (forgotError) forgotError.classList.add('hidden');
+        loginCard.classList.add('hidden');
+        registerCard.classList.add('hidden');
+        document.getElementById('forgot-request-form')?.classList.remove('hidden');
+        document.getElementById('forgot-reset-form')?.classList.add('hidden');
+        forgotCard?.classList.remove('hidden');
+    });
+
+    document.getElementById('forgot-back-login')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        forgotCard?.classList.add('hidden');
+        loginCard.classList.remove('hidden');
+    });
+
+    // Forgot Password - Step 1: Request OTP
+    document.getElementById('forgot-request-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        forgotError.classList.add('hidden');
+        const sendBtn = document.getElementById('forgot-send-btn');
+        const email = document.getElementById('forgot-email').value.trim();
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending code...';
+        try {
+            const res = await fetch(`${BACKEND_URL}/auth/forgot-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json().catch(() => null);
+            if (res.ok) {
+                showToast(data?.message || 'Reset code sent to your email.', 'success');
+                document.getElementById('forgot-request-form').classList.add('hidden');
+                document.getElementById('forgot-reset-form').classList.remove('hidden');
+            } else {
+                forgotError.textContent = data?.message || 'Could not send reset code.';
+                forgotError.classList.remove('hidden');
+            }
+        } catch (err) {
+            forgotError.textContent = 'Unable to connect to server.';
+            forgotError.classList.remove('hidden');
+        } finally {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send Reset Code';
+        }
+    });
+
+    // Forgot Password - Step 2: Verify OTP & Update Password
+    document.getElementById('forgot-reset-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        forgotError.classList.add('hidden');
+        const resetBtn = document.getElementById('forgot-reset-btn');
+        const email = document.getElementById('forgot-email').value.trim();
+        const otp = document.getElementById('reset-otp').value.trim();
+        const newPassword = document.getElementById('reset-new-password').value;
+
+        resetBtn.disabled = true;
+        resetBtn.textContent = 'Updating...';
+        try {
+            const res = await fetch(`${BACKEND_URL}/auth/reset-password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, otp, newPassword })
+            });
+            const data = await res.json().catch(() => null);
+            if (res.ok) {
+                showToast('Password updated! Please sign in.', 'success');
+                document.getElementById('login-email').value = email;
+                forgotCard.classList.add('hidden');
+                loginCard.classList.remove('hidden');
+            } else {
+                forgotError.textContent = data?.message || 'Invalid or expired reset code.';
+                forgotError.classList.remove('hidden');
+            }
+        } catch (err) {
+            forgotError.textContent = 'Unable to connect to server.';
+            forgotError.classList.remove('hidden');
+        } finally {
+            resetBtn.disabled = false;
+            resetBtn.textContent = 'Update Password';
+        }
+    });
+
+    // Google Sign-In Initialization
+    async function initGoogleSignIn() {
+        try {
+            const res = await fetch(`${BACKEND_URL}/auth/config`);
+            if (!res.ok) return;
+            const cfg = await res.json();
+            if (!cfg.googleClientId) return;
+
+            const section = document.getElementById('google-auth-section');
+            const container = document.getElementById('google-btn-container');
+            if (!section || !container) return;
+
+            const setupGsi = () => {
+                if (typeof google === 'undefined' || !google.accounts?.id) {
+                    setTimeout(setupGsi, 300);
+                    return;
+                }
+                google.accounts.id.initialize({
+                    client_id: cfg.googleClientId,
+                    callback: async (response) => {
+                        try {
+                            const authRes = await fetch(`${BACKEND_URL}/auth/google`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ credential: response.credential })
+                            });
+                            if (authRes.ok) {
+                                const data = await authRes.json();
+                                const payload = JSON.parse(atob(data.token.split('.')[1]));
+                                localStorage.setItem('token', data.token);
+                                localStorage.setItem('userEmail', payload.sub || 'Google User');
+                                window.location.href = 'dashboard.html';
+                            } else {
+                                const err = await authRes.json().catch(() => null);
+                                loginError.textContent = err?.message || 'Google sign-in failed.';
+                                loginError.classList.remove('hidden');
+                            }
+                        } catch (err) {
+                            loginError.textContent = 'Google sign-in error.';
+                            loginError.classList.remove('hidden');
+                        }
+                    }
+                });
+                section.classList.remove('hidden');
+                google.accounts.id.renderButton(container, {
+                    theme: 'outline',
+                    size: 'large',
+                    width: 300,
+                    text: 'continue_with'
+                });
+            };
+            setupGsi();
+        } catch (err) {
+            // Silently ignore if backend unreachable on initial load
+        }
+    }
+    initGoogleSignIn();
 
     document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();

@@ -90,7 +90,10 @@
                             <input type="email" id="login-email" required autocomplete="email" placeholder="name@company.com">
                         </div>
                         <div class="input-group">
-                            <label for="login-password">Password</label>
+                            <div class="label-row">
+                                <label for="login-password">Password</label>
+                                <a href="#" id="show-forgot" class="forgot-link">Forgot password?</a>
+                            </div>
                             <div class="password-wrapper">
                                 <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password">
                                 <button type="button" class="toggle-password" data-target="login-password" aria-label="Toggle password visibility">Show</button>
@@ -98,7 +101,45 @@
                         </div>
                         <button type="submit" id="login-submit" class="btn-primary">Sign In</button>
                     </form>
+
+                    <div id="google-auth-section" class="google-auth-section hidden">
+                        <div class="auth-divider"><span>or</span></div>
+                        <div id="google-btn-container" class="google-btn-container"></div>
+                    </div>
+
                     <p class="auth-footer">Don't have an account? <a href="#" id="show-register">Create one</a></p>
+                </div>
+
+                <div class="auth-card hidden" id="forgot-card">
+                    <h2>Reset password</h2>
+                    <p class="subtitle">We'll email a 6-digit verification code to reset your password</p>
+
+                    <div id="forgot-error" class="form-alert hidden"></div>
+
+                    <form id="forgot-request-form">
+                        <div class="input-group">
+                            <label for="forgot-email">Email Address</label>
+                            <input type="email" id="forgot-email" required autocomplete="email" placeholder="name@company.com">
+                        </div>
+                        <button type="submit" id="forgot-send-btn" class="btn-primary">Send Reset Code</button>
+                    </form>
+
+                    <form id="forgot-reset-form" class="hidden">
+                        <div class="input-group">
+                            <label for="reset-otp">6-Digit Code</label>
+                            <input type="text" id="reset-otp" required maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+                        </div>
+                        <div class="input-group">
+                            <label for="reset-new-password">New Password</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="reset-new-password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters">
+                                <button type="button" class="toggle-password" data-target="reset-new-password" aria-label="Toggle password visibility">Show</button>
+                            </div>
+                        </div>
+                        <button type="submit" id="forgot-reset-btn" class="btn-primary">Update Password</button>
+                    </form>
+
+                    <p class="auth-footer">Remembered your password? <a href="#" id="forgot-back-login">Sign In</a></p>
                 </div>
 
                 <div class="auth-card hidden" id="register-card">
@@ -127,6 +168,7 @@
         </div>
     </div>
 
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="app.js"></script>
 </body>
 </html>
