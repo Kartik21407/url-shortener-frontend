@@ -1,59 +1,168 @@
-const BACKEND_URL = 'https://url-shortener-backend-6p26.onrender.com/api';
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+const BASE_REDIRECT_URL = isLocal
+    ? 'http://localhost:8080'
+    : 'https://url-shortener-backend-6p26.onrender.com';
+const BACKEND_URL = `${BASE_REDIRECT_URL}/api`;
+
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 3200);
+}
+
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatDate(dateString) {
+    if (!dateString) return '—';
+    const d = new Date(dateString);
+    return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+    });
+}
+
+function isLinkExpired(link) {
+    if (!link || !link.expiresAt) return false;
+    return new Date(link.expiresAt).getTime() < Date.now();
+}
+
+async function copyToClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    temp.style.position = 'fixed';
+    temp.style.opacity = '0';
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+}
 
 // ==========================================
 // 1. AUTH PAGE LOGIC (index.html)
 // ==========================================
 if (document.getElementById('login-card')) {
-    
-    // Toggle UI
+    if (localStorage.getItem('token')) {
+        window.location.href = 'dashboard.html';
+    }
+
+    const loginCard = document.getElementById('login-card');
+    const registerCard = document.getElementById('register-card');
+    const loginError = document.getElementById('login-error');
+    const registerError = document.getElementById('register-error');
+
+    document.querySelectorAll('.toggle-password').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+    });
+
     document.getElementById('show-register').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('login-card').classList.add('hidden');
-        document.getElementById('register-card').classList.remove('hidden');
+        loginError.classList.add('hidden');
+        loginCard.classList.add('hidden');
+        registerCard.classList.remove('hidden');
     });
 
     document.getElementById('show-login').addEventListener('click', (e) => {
         e.preventDefault();
-        document.getElementById('register-card').classList.add('hidden');
-        document.getElementById('login-card').classList.remove('hidden');
+        registerError.classList.add('hidden');
+        registerCard.classList.add('hidden');
+        loginCard.classList.remove('hidden');
     });
 
-    // Register API
     document.getElementById('register-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = document.getElementById('register-email').value;
+        registerError.classList.add('hidden');
+        const submitBtn = document.getElementById('register-submit');
+        const email = document.getElementById('register-email').value.trim();
         const password = document.getElementById('register-password').value;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Creating account...';
+
         try {
             const res = await fetch(`${BACKEND_URL}/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
+
             if (res.ok) {
-                alert('Registration Successful! Please Sign In.');
+                showToast('Account created! Please sign in.', 'success');
+                document.getElementById('login-email').value = email;
                 document.getElementById('show-login').click();
-            } else alert('Registration Failed!');
-        } catch (err) { alert('Server Error!'); }
+            } else {
+                const err = await res.json().catch(() => null);
+                registerError.textContent = err?.message || 'Registration failed. Try another email.';
+                registerError.classList.remove('hidden');
+            }
+        } catch (err) {
+            registerError.textContent = 'Unable to connect to server.';
+            registerError.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Create Account';
+        }
     });
 
-    // Login API
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = document.getElementById('login-email').value;
-        const password = document.getElementById('register-password') ? (document.getElementById('login-password').value) : document.getElementById('login-password').value;
+        loginError.classList.add('hidden');
+        const submitBtn = document.getElementById('login-submit');
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
         try {
             const res = await fetch(`${BACKEND_URL}/auth/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
+
             if (res.ok) {
                 const data = await res.json();
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('userEmail', email);
-                window.location.href = 'dashboard.html'; // Redirect!
-            } else alert('Invalid Credentials!');
-        } catch (err) { alert('Server Error!'); }
+                window.location.href = 'dashboard.html';
+            } else {
+                const err = await res.json().catch(() => null);
+                loginError.textContent = err?.message || 'Invalid email or password.';
+                loginError.classList.remove('hidden');
+            }
+        } catch (err) {
+            loginError.textContent = 'Unable to connect to server.';
+            loginError.classList.remove('hidden');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+        }
     });
 }
 
@@ -62,116 +171,298 @@ if (document.getElementById('login-card')) {
 // ==========================================
 if (document.getElementById('shorten-form')) {
     const token = localStorage.getItem('token');
-    // Base URL for redirects (without /api)
-    const BASE_REDIRECT_URL = 'https://url-shortener-backend-6p26.onrender.com';
+    if (!token) {
+        return;
+    }
 
-    // API 1: Fetch and show all links in table
+    let allLinks = [];
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let pendingDeleteAlias = null;
+    let activeModalShortUrl = '';
+
+    const analyticsModal = document.getElementById('analytics-modal');
+    const deleteModal = document.getElementById('delete-modal');
+
+    function handleUnauthorized(status) {
+        if (status === 401) {
+            localStorage.clear();
+            window.location.href = 'index.html';
+            return true;
+        }
+        return false;
+    }
+
+    function updateStats(links) {
+        const total = links.length;
+        const expired = links.filter(isLinkExpired).length;
+        const active = total - expired;
+
+        document.getElementById('stat-total-links').textContent = total;
+        document.getElementById('stat-active-links').textContent = active;
+        document.getElementById('stat-expired-links').textContent = expired;
+    }
+
+    function renderLinks() {
+        const tbody = document.getElementById('links-table-body');
+        const filtered = allLinks.filter((link) => {
+            const expired = isLinkExpired(link);
+            if (currentFilter === 'active' && expired) return false;
+            if (currentFilter === 'expired' && !expired) return false;
+
+            if (searchQuery) {
+                const q = searchQuery.toLowerCase();
+                const orig = (link.originalUrl || '').toLowerCase();
+                const alias = (link.shortAlias || '').toLowerCase();
+                return orig.includes(q) || alias.includes(q);
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            const msg = allLinks.length === 0
+                ? 'No links created yet. Shorten your first URL above!'
+                : 'No links match your search or filter.';
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-row">${msg}</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = '';
+        filtered.forEach((link) => {
+            const alias = link.shortAlias;
+            const shortUrl = `${BASE_REDIRECT_URL}/${alias}`;
+            const expired = isLinkExpired(link);
+            const statusHtml = expired
+                ? '<span class="badge badge-expired">Expired</span>'
+                : '<span class="badge badge-active">Active</span>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="dest-cell" title="${escapeHtml(link.originalUrl)}">${escapeHtml(link.originalUrl)}</td>
+                <td><a href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener noreferrer" class="short-link-anchor">/${escapeHtml(alias)}</a></td>
+                <td>${statusHtml}</td>
+                <td style="color: var(--text-muted);">${formatDate(link.createdAt)}</td>
+                <td>
+                    <div class="action-group">
+                        <button type="button" class="btn-table" data-action="copy" data-alias="${escapeHtml(alias)}">Copy</button>
+                        <button type="button" class="btn-table" data-action="analytics" data-alias="${escapeHtml(alias)}">Analytics</button>
+                        <button type="button" class="btn-table btn-table-danger" data-action="delete" data-alias="${escapeHtml(alias)}">Delete</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
     async function fetchMyLinks() {
         try {
             const response = await fetch(`${BACKEND_URL}/my-links`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+            if (handleUnauthorized(response.status)) return;
+
             if (response.ok) {
                 const links = await response.json();
-                const tbody = document.getElementById('links-table-body');
-                
-                if (links.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="empty-row">No links generated yet. Create your first link above!</td></tr>';
-                    return;
-                }
-
-                tbody.innerHTML = ''; 
-                
-                links.forEach(link => {
-                    const shortUrl = `${BASE_REDIRECT_URL}/${link.shortAlias}`;
-                    const date = new Date(link.createdAt).toLocaleDateString();
-                    
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `
-                        <td style="max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${link.originalUrl}">${link.originalUrl}</td>
-                        <td><a href="${shortUrl}" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: 500;">${link.shortAlias}</a></td>
-                        <td>
-                            <button onclick="checkClicks('${link.shortAlias}')" style="background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); color: var(--accent); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s;">View Clicks</button>
-                        </td>
-                        <td style="color: var(--text-muted);">${date}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
+                allLinks = Array.isArray(links) ? links.slice().reverse() : [];
+                updateStats(allLinks);
+                renderLinks();
+            } else {
+                showToast('Could not load your links.', 'error');
             }
         } catch (error) {
-            console.error("Error fetching links", error);
+            showToast('Server connection error.', 'error');
         }
     }
 
-    // API 2: Create New Short Link
+    // Create Short URL (auto or custom alias + optional expiry)
     document.getElementById('shorten-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const longUrl = document.getElementById('long-url').value;
-        
+        const longUrl = document.getElementById('long-url').value.trim();
+        const customAlias = document.getElementById('custom-alias').value.trim();
+        const expiryValue = document.getElementById('expiry-days').value;
+        const expiryDays = expiryValue ? parseInt(expiryValue, 10) : null;
+        const submitBtn = document.getElementById('shorten-submit');
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Shortening...';
+
+        const endpoint = customAlias ? `${BACKEND_URL}/custom` : `${BACKEND_URL}/shorten`;
+        const payload = customAlias
+            ? { longUrl, customAlias, expiryDays }
+            : { longUrl, expiryDays };
+
         try {
-            const response = await fetch(`${BACKEND_URL}/shorten`, {
+            const response = await fetch(endpoint, {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify({ longUrl: longUrl })
+                body: JSON.stringify(payload)
             });
+            if (handleUnauthorized(response.status)) return;
 
             if (response.ok) {
                 const data = await response.json();
-                
+                const alias = data.shortAlias || data.shortUrl || data.url || data.alias;
+                const fullShortUrl = `${BASE_REDIRECT_URL}/${alias}`;
+
                 document.getElementById('result-box').classList.remove('hidden');
-                
-                let alias = "";
-                if (typeof data === 'string') {
-                    alias = data;
-                } else {
-                    alias = data.shortAlias || data.shortUrl || data.url || data.alias;
-                }
-                
-                document.getElementById('shortened-url-output').value = `${BASE_REDIRECT_URL}/${alias}`;
-                document.getElementById('long-url').value = ''; 
-                
-                fetchMyLinks(); 
+                document.getElementById('shortened-url-output').value = fullShortUrl;
+                document.getElementById('open-result-link').href = fullShortUrl;
+
+                document.getElementById('long-url').value = '';
+                document.getElementById('custom-alias').value = '';
+                document.getElementById('expiry-days').value = '';
+
+                showToast('Short link created!', 'success');
+                fetchMyLinks();
             } else {
-                alert('Failed to shorten URL');
+                const err = await response.json().catch(() => null);
+                showToast(err?.message || 'Failed to shorten URL.', 'error');
             }
         } catch (error) {
-            alert('Server connection error');
+            showToast('Server connection error.', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Shorten Link';
         }
     });
 
-    // Feature: Copy to Clipboard
-    document.getElementById('copy-btn').addEventListener('click', () => {
-        const copyText = document.getElementById('shortened-url-output');
-        copyText.select();
-        navigator.clipboard.writeText(copyText.value);
-        
+    // Result box copy button
+    document.getElementById('copy-btn').addEventListener('click', async () => {
+        const copyInput = document.getElementById('shortened-url-output');
+        await copyToClipboard(copyInput.value);
         const btn = document.getElementById('copy-btn');
-        btn.innerText = 'Copied!';
-        btn.style.background = '#10b981';
+        btn.textContent = 'Copied!';
+        showToast('Copied to clipboard!', 'success');
         setTimeout(() => {
-            btn.innerText = 'Copy';
-            btn.style.background = 'var(--success)';
-        }, 2000);
+            btn.textContent = 'Copy';
+        }, 1800);
     });
 
-    // API 3: Get Click Analytics
-    window.checkClicks = async function(shortAlias) {
+    // Search & filter
+    document.getElementById('search-links').addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim();
+        renderLinks();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            renderLinks();
+        });
+    });
+
+    // Table action delegation
+    document.getElementById('links-table-body').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+
+        const action = btn.dataset.action;
+        const alias = btn.dataset.alias;
+
+        if (action === 'copy') {
+            await copyToClipboard(`${BASE_REDIRECT_URL}/${alias}`);
+            btn.textContent = 'Copied!';
+            showToast(`Copied /${alias} to clipboard`, 'success');
+            setTimeout(() => {
+                btn.textContent = 'Copy';
+            }, 1500);
+        } else if (action === 'analytics') {
+            openAnalyticsModal(alias);
+        } else if (action === 'delete') {
+            openDeleteModal(alias);
+        }
+    });
+
+    async function openAnalyticsModal(alias) {
+        const link = allLinks.find((l) => l.shortAlias === alias);
+        activeModalShortUrl = `${BASE_REDIRECT_URL}/${alias}`;
+
+        document.getElementById('modal-click-count').textContent = '...';
+        const shortAnchor = document.getElementById('modal-short-url');
+        shortAnchor.textContent = activeModalShortUrl;
+        shortAnchor.href = activeModalShortUrl;
+        document.getElementById('modal-original-url').textContent = link?.originalUrl || '—';
+        document.getElementById('modal-created-at').textContent = formatDate(link?.createdAt);
+        document.getElementById('modal-expires-at').textContent = link?.expiresAt ? formatDate(link.expiresAt) : 'Never';
+
+        analyticsModal.classList.remove('hidden');
+
         try {
-            const res = await fetch(`${BACKEND_URL}/analytics/${shortAlias}`, {
+            const res = await fetch(`${BACKEND_URL}/analytics/${encodeURIComponent(alias)}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
+            if (handleUnauthorized(res.status)) return;
+
             if (res.ok) {
                 const data = await res.json();
-                alert(`📊 Analytics for /${shortAlias}\nTotal Clicks: ${data.clickCount}`);
+                document.getElementById('modal-click-count').textContent = data.clickCount ?? 0;
+            } else {
+                document.getElementById('modal-click-count').textContent = '—';
+                showToast('Could not fetch analytics.', 'error');
             }
         } catch (err) {
-            alert("Could not fetch analytics.");
+            document.getElementById('modal-click-count').textContent = '—';
+            showToast('Server error while fetching analytics.', 'error');
         }
     }
+
+    function openDeleteModal(alias) {
+        pendingDeleteAlias = alias;
+        document.getElementById('delete-alias-label').textContent = `/${alias}`;
+        deleteModal.classList.remove('hidden');
+    }
+
+    document.getElementById('close-analytics-modal').addEventListener('click', () => analyticsModal.classList.add('hidden'));
+    document.getElementById('modal-done-btn').addEventListener('click', () => analyticsModal.classList.add('hidden'));
+    document.getElementById('modal-copy-btn').addEventListener('click', async () => {
+        if (!activeModalShortUrl) return;
+        await copyToClipboard(activeModalShortUrl);
+        showToast('Short URL copied!', 'success');
+    });
+
+    document.getElementById('close-delete-modal').addEventListener('click', () => deleteModal.classList.add('hidden'));
+    document.getElementById('cancel-delete-btn').addEventListener('click', () => deleteModal.classList.add('hidden'));
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+        if (!pendingDeleteAlias) return;
+        const confirmBtn = document.getElementById('confirm-delete-btn');
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting...';
+
+        try {
+            const res = await fetch(`${BACKEND_URL}/delete/${encodeURIComponent(pendingDeleteAlias)}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (handleUnauthorized(res.status)) return;
+
+            if (res.ok) {
+                deleteModal.classList.add('hidden');
+                showToast(`Deleted /${pendingDeleteAlias}`, 'success');
+                fetchMyLinks();
+            } else {
+                showToast('Could not delete link.', 'error');
+            }
+        } catch (err) {
+            showToast('Server error while deleting link.', 'error');
+        } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Delete';
+            pendingDeleteAlias = null;
+        }
+    });
+
+    // Close modals on backdrop click
+    [analyticsModal, deleteModal].forEach((modal) => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.add('hidden');
+        });
+    });
 
     fetchMyLinks();
 }

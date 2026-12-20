@@ -3,49 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SaaS LinkShortener - Access Portal</title>
+    <title>LinkPulse — Modern URL Shortener</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="auth-page">
-    <div class="auth-container">
-        <div class="auth-card" id="login-card">
-            <h2>Welcome Back</h2>
-            <p class="subtitle">Enter your credentials to access your dashboard</p>
-            
-            <form id="login-form">
-                <div class="input-group">
-                    <label for="login-email">Email Address</label>
-                    <input type="email" id="login-email" required placeholder="name@company.com">
-                </div>
-                <div class="input-group">
-                    <label for="login-password">Password</label>
-                    <input type="password" id="login-password" required placeholder="••••••••">
-                </div>
-                <button type="submit" class="btn-primary">Sign In</button>
-            </form>
-            <p class="auth-footer">Don't have an account? <a href="#" id="show-register">Create one</a></p>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <div class="auth-shell">
+        <div class="auth-brand">
+            <div class="brand-badge">
+                <span class="logo-dot"></span>
+                <span>LinkPulse</span>
+            </div>
+            <h1>Shorten links.<br>Track every click.</h1>
+            <p class="brand-copy">Create branded custom aliases, set automatic link expiration, and monitor real-time click analytics from one clean dashboard.</p>
+            <ul class="brand-features">
+                <li>Custom short aliases &amp; expiration control</li>
+                <li>Real-time click analytics per link</li>
+                <li>Secure JWT-authenticated link management</li>
+            </ul>
         </div>
 
-        <div class="auth-card hidden" id="register-card">
-            <h2>Create Account</h2>
-            <p class="subtitle">Get started with the most advanced URL analytics tool</p>
-            
-            <form id="register-form">
-                <div class="input-group">
-                    <label for="register-email">Email Address</label>
-                    <input type="email" id="register-email" required placeholder="name@company.com">
-                </div>
-                <div class="input-group">
-                    <label for="register-password">Password</label>
-                    <input type="password" id="register-password" required placeholder="••••••••">
-                </div>
-                <button type="submit" class="btn-primary">Register</button>
-            </form>
-            <p class="auth-footer">Already have an account? <a href="#" id="show-login">Sign In</a></p>
+        <div class="auth-container">
+            <div class="auth-card" id="login-card">
+                <h2>Welcome back</h2>
+                <p class="subtitle">Sign in to manage your shortened links</p>
+
+                <div id="login-error" class="form-alert hidden"></div>
+
+                <form id="login-form">
+                    <div class="input-group">
+                        <label for="login-email">Email Address</label>
+                        <input type="email" id="login-email" required autocomplete="email" placeholder="name@company.com">
+                    </div>
+                    <div class="input-group">
+                        <label for="login-password">Password</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter your password">
+                            <button type="button" class="toggle-password" data-target="login-password" aria-label="Toggle password visibility">Show</button>
+                        </div>
+                    </div>
+                    <button type="submit" id="login-submit" class="btn-primary">Sign In</button>
+                </form>
+                <p class="auth-footer">Don't have an account? <a href="#" id="show-register">Create one</a></p>
+            </div>
+
+            <div class="auth-card hidden" id="register-card">
+                <h2>Create account</h2>
+                <p class="subtitle">Start shortening and tracking links in seconds</p>
+
+                <div id="register-error" class="form-alert hidden"></div>
+
+                <form id="register-form">
+                    <div class="input-group">
+                        <label for="register-email">Email Address</label>
+                        <input type="email" id="register-email" required autocomplete="email" placeholder="name@company.com">
+                    </div>
+                    <div class="input-group">
+                        <label for="register-password">Password</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="register-password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters">
+                            <button type="button" class="toggle-password" data-target="register-password" aria-label="Toggle password visibility">Show</button>
+                        </div>
+                    </div>
+                    <button type="submit" id="register-submit" class="btn-primary">Create Account</button>
+                </form>
+                <p class="auth-footer">Already have an account? <a href="#" id="show-login">Sign In</a></p>
+            </div>
         </div>
     </div>
-    
+
     <script src="app.js"></script>
 </body>
 </html>
