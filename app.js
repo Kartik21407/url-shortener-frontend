@@ -65,10 +65,35 @@ if (document.getElementById('login-card')) {
         window.location.href = 'dashboard.html';
     }
 
+    const landingView = document.getElementById('landing-view');
+    const authView = document.getElementById('auth-view');
     const loginCard = document.getElementById('login-card');
     const registerCard = document.getElementById('register-card');
     const loginError = document.getElementById('login-error');
     const registerError = document.getElementById('register-error');
+
+    function openAuthView(mode) {
+        if (landingView) landingView.classList.add('hidden');
+        if (authView) authView.classList.remove('hidden');
+        loginError.classList.add('hidden');
+        registerError.classList.add('hidden');
+        if (mode === 'register') {
+            loginCard.classList.add('hidden');
+            registerCard.classList.remove('hidden');
+        } else {
+            registerCard.classList.add('hidden');
+            loginCard.classList.remove('hidden');
+        }
+    }
+
+    document.getElementById('nav-signin-btn')?.addEventListener('click', () => openAuthView('login'));
+    document.getElementById('nav-signup-btn')?.addEventListener('click', () => openAuthView('register'));
+    document.getElementById('hero-signin-btn')?.addEventListener('click', () => openAuthView('login'));
+    document.getElementById('hero-signup-btn')?.addEventListener('click', () => openAuthView('register'));
+    document.getElementById('back-to-home')?.addEventListener('click', () => {
+        if (authView) authView.classList.add('hidden');
+        if (landingView) landingView.classList.remove('hidden');
+    });
 
     document.querySelectorAll('.toggle-password').forEach((btn) => {
         btn.addEventListener('click', () => {
